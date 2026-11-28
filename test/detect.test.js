@@ -1134,6 +1134,16 @@ test("img-no-alt flags Next.js <Image> without alt, and ignores <ImageGallery>",
   assert.deepStrictEqual(rulesFor("<Image source={logo} accessibilityLabel=\"Logo\" />\n"), []);
 });
 
+test("img-no-alt flags TDesign <t-image> and <TImage> without alt, and ignores <t-image-viewer>", () => {
+  const rulesFor = (src) => scanSource(src, "Cover.vue").map((f) => f.rule);
+  assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" fit="cover" />\n</template>\n'), ["img-no-alt"]);
+  assert.deepStrictEqual(rulesFor('<template>\n  <TImage src="/cover.png" />\n</template>\n'), ["img-no-alt"]);
+  assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" alt="Cover" />\n</template>\n'), []);
+  assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" alt="" />\n</template>\n'), []);
+  assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" :alt="title" />\n</template>\n'), []);
+  assert.deepStrictEqual(rulesFor('<template>\n  <t-image-viewer :images="imgs" />\n  <TImageViewer :images="imgs" />\n</template>\n'), []);
+});
+
 test("clickable-div flags a href-less anchor with onClick", () => {
   const findingsFor = (src) => scanSource(src, "a.tsx");
   const src = [
