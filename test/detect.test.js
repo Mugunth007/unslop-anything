@@ -1141,6 +1141,10 @@ test("img-no-alt flags TDesign <t-image> and <TImage> without alt, and ignores <
   assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" alt="Cover" />\n</template>\n'), []);
   assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" alt="" />\n</template>\n'), []);
   assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" :alt="title" />\n</template>\n'), []);
+  assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" :alt />\n</template>\n'), []);
+  assert.deepStrictEqual(rulesFor('<template>\n  <TImage src="/cover.png" :alt />\n</template>\n'), []);
+  assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" v-bind="{ alt: \'Cover\' }" />\n</template>\n'), []);
+  assert.deepStrictEqual(rulesFor('<template>\n  <t-image src="/cover.png" title="Example alt=Cover" />\n</template>\n'), ["img-no-alt"]);
   assert.deepStrictEqual(rulesFor('<template>\n  <t-image-viewer :images="imgs" />\n  <TImageViewer :images="imgs" />\n</template>\n'), []);
 });
 
