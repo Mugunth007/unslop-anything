@@ -2295,7 +2295,7 @@ const rules = [
               body = body.slice(0, inner.index) + body.slice(inner.index, innerEnd).replace(/[^\n]/g, " ") + body.slice(innerEnd);
             }
           }
-          if (/children:/.test(body) && /\.map\(|(?:[\[,]|\belse)\s*for\s*\(/.test(body)) hits.push(m.index);
+          if (/children:/.test(body) && /\.map\(|(?:[\[,]|\belse)\s*for\s*\(|\bList(?:<[^>\n]+>)?\.generate\s*\(/.test(body)) hits.push(m.index);
         }
       }
       return hits;

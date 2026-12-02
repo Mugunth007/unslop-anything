@@ -713,6 +713,16 @@ test("unvirtualized-list reads ScrollView props with tagEnd so arrows before hor
   assert.deepStrictEqual(rulesFor("<ScrollView onScroll={(e) => log(e)} />\n<ScrollView>{items.map((i) => <Row key={i} />)}</ScrollView>\n"), [2]);
 });
 
+test("unvirtualized-list flags Flutter List.generate inside vertical scrollers (issue #470)", () => {
+  const rulesFor = (src) => scanSource(src, "list.dart").filter((f) => f.rule === "unvirtualized-list").map((f) => f.line);
+  const vertical = "Widget a() => SingleChildScrollView(\n  child: Column(children: List.generate(items.length, (i) => ItemRow(items[i]))),\n);\n";
+  const typed = "Widget b() => SingleChildScrollView(\n  child: Column(children: List<Widget>.generate(items.length, (i) => ItemRow(items[i]))),\n);\n";
+  const horizontal = "Widget c() => SingleChildScrollView(\n  scrollDirection: Axis.horizontal,\n  child: Row(children: List.generate(items.length, (i) => ChipRow(items[i]))),\n);\n";
+  assert.deepStrictEqual(rulesFor(vertical), [1]);
+  assert.deepStrictEqual(rulesFor(typed), [1]);
+  assert.deepStrictEqual(rulesFor(horizontal), []);
+});
+
 test("Android color resources reach template-theme", () => {
   const src = '<resources>\n  <color name="purple_500">#6200EE</color>\n</resources>\n';
   assert.deepStrictEqual(scanSource(src, "colors.xml").map((f) => f.rule), ["template-theme"]);
