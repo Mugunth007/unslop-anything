@@ -4314,6 +4314,17 @@ test("slop-gradient reads UIKit system colors like .systemPurple and .systemPink
   for (const stops of quiet) assert.deepStrictEqual(rulesFor(gradient(stops)), [], stops);
 });
 
+test("slop-gradient flags UIKit CAGradientLayer with purple or pink colors (issue #468)", () => {
+  const lines = (src) => scanSource(src, "Layer.swift").filter((f) => f.rule === "slop-gradient").map((f) => f.line);
+  const flagged = [
+    "import UIKit\nlet layer = CAGradientLayer()\nfunc setup() {\n    layer.colors = [UIColor.systemPurple.cgColor, UIColor.systemPink.cgColor]\n}\n",
+    "import UIKit\nlet g = CAGradientLayer()\ng.colors = [UIColor.systemIndigo.cgColor, UIColor.white.cgColor]\n",
+  ];
+  for (const src of flagged) assert.deepStrictEqual(lines(src), [2], src);
+  const quiet = "import UIKit\nlet layer = CAGradientLayer()\nfunc setup() {\n    layer.colors = [UIColor.systemGray.cgColor, UIColor.white.cgColor]\n}\n";
+  assert.deepStrictEqual(lines(quiet), []);
+});
+
 test("slop-gradient reads Compose Color(red = ..., green = ..., blue = ...) stops (issue #174)", () => {
   const rulesFor = (src) => scanSource(src, "Hero.kt").map((f) => f.rule).filter((r) => r === "slop-gradient");
   const gradient = (stops) => `Box(Modifier.background(Brush.linearGradient(listOf(${stops}))))\n`;
