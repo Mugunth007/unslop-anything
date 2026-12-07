@@ -10839,6 +10839,33 @@ test("welcome-back skips a greeting in Kotlin println and Dart log() (issue #640
   assert.deepStrictEqual(lines("log('Welcome back, $name');\nText('Welcome back, $name');\n", "home.dart"), [2]);
 });
 
+test("welcome-back skips a greeting inside <code> or <pre> (issue #981)", () => {
+  const lines = (src, file = "Docs.tsx") => scanSource(src, file, { kind: "web" })
+    .filter((f) => f.rule === "welcome-back").map((f) => f.line);
+  assert.deepStrictEqual(lines([
+    "export function Docs({ user }) {",
+    "  return (",
+    "    <article>",
+    "      <p>The greeting rule reports copy like this:</p>",
+    "      <pre><code>{`<h1>Welcome back, {user.name}!</h1>`}</code></pre>",
+    "      <code>Welcome back, Sarah!</code>",
+    "      <h1>Welcome back, {user.name}!</h1>",
+    "    </article>",
+    "  );",
+    "}",
+  ].join("\n")), [7]);
+  assert.deepStrictEqual(lines([
+    '<pre className="lang-tsx">',
+    "  {`Welcome back, ${name}!`}",
+    "</pre>",
+    "<pre><code>npm i</code> Welcome back, Sarah!</pre>",
+    "<p><code>npm i</code> Welcome back, {name}!</p>",
+    "<code />Welcome back, Sarah!",
+    "<preview>Welcome back, Sarah!</preview>",
+    "<codeblock-header>Welcome back, Sarah!</codeblock-header>",
+  ].join("\n")), [5, 6, 7, 8]);
+});
+
 test("buzzword-copy skips camelCase identifiers and Supercharger (issue #665)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "web" })
     .filter((f) => f.rule === "buzzword-copy").map((f) => f.line);

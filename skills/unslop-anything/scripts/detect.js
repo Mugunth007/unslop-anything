@@ -1831,6 +1831,50 @@ function insideLogCall(code, index, stack) {
   return open.includes(true);
 }
 
+// True when `index` sits inside an open <code> or <pre> element (#981).
+// Positions must come in increasing order; one forward pass keeps the open
+// tag stack and a scan budget so many matches in one file stay linear.
+function codeElementTracker(code) {
+  const tagRe = /<(code|pre)(?=[\s/>])|<\/(code|pre)\s*>/gi;
+  const open = [];
+  let next = null;
+  let done = false;
+  let last = 0;
+  let spent = 0;
+  return (index) => {
+    if (index < last) {
+      open.length = 0;
+      next = null;
+      done = false;
+      tagRe.lastIndex = 0;
+    }
+    last = index;
+    while (spent <= SCAN_BUDGET) {
+      if (!next && !done) {
+        next = tagRe.exec(code);
+        done = !next;
+      }
+      if (!next || next.index >= index) break;
+      if (next[2]) {
+        const pos = open.lastIndexOf(next[2].toLowerCase());
+        if (pos !== -1) open.length = pos;
+      } else {
+        const from = next.index + next[0].length;
+        if (next.end === undefined) {
+          next.end = walkTag(code, from);
+          spent += (next.end === -1 ? code.length : next.end) - from;
+        }
+        if (next.end !== -1 && next.end >= index) break;
+        if (next.end !== -1 && !/\/\s*$/.test(code.slice(from, next.end))) {
+          open.push(next[1].toLowerCase());
+        }
+      }
+      next = null;
+    }
+    return open.length > 0;
+  };
+}
+
 // Index just past the bracket that closes the one at `open`.
 function closeIndex(text, open, regexes = false) {
   const pairs = { "(": ")", "{": "}", "[": "]" };
@@ -5780,6 +5824,7 @@ const rules = [
         }
       }
       const matchCode = greetingCode ? greetingCode.join("") : code;
+      let insideCode;
       for (const m of matches(/\b(?:welcome back\s*(?:,\s*(?:<(?:strong|b|em|span)(?=[\s/>])[^>\n]*>\s*)?(?:\$?\{[^}\n]{0,200}\}|\\\((?:[^()\n]|\([^()\n]*\))*\)|\$[A-Za-z_]\w*|%(?:\d+\$)?[sd@]|<%[=-][^%\n]*%>|\p{L}[\p{L}\p{M}'’\-]*(?:\s+\p{L}[\p{L}\p{M}'’\-]*)?))?|(?:welcome|good (?:morning|afternoon|evening)|good \$\{\w+\}|hello|hi|hey)\s*,\s*(?:<(?:strong|b|em|span)(?=[\s/>])[^>\n]*>\s*)?(?:\$?\{[^}\n]{0,200}\}|\\\((?:[^()\n]|\([^()\n]*\))*\)|\$[A-Za-z_]\w*|%(?:\d+\$)?[sd@]|<%[=-][^%\n]*%>|\p{L}[\p{L}\p{M}'’\-]*(?:\s+\p{L}[\p{L}\p{M}'’\-]*)?)|(?:welcome back|welcome|hello|hi|hey|good (?:morning|afternoon|evening)|good \$\{\w+\})\s+(?:\$?\{[^}\n]{0,200}\}|\\\((?:[^()\n]|\([^()\n]*\))*\)|\$[A-Za-z_]\w*|%(?:\d+\$)?[sd@]|<%[=-][^%\n]*%>))(?=(?:\s*[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D]+)?\s*(?:[!?.]|["'`}]|<|$))/iu, matchCode)) {
         // "World", "there", "everyone" and "all" after the comma are not names,
         // and neither is a self-introduction ("Hi, I'm ...", "Hi, I am ...") (#474).
@@ -5811,6 +5856,9 @@ const rules = [
         if (m[0].includes("<%-") && !/\.ejs$/i.test(file)) continue;
         // A greeting inside a log call is not shown to a returning user (#474).
         if (insideLogCall(code, m.index, stack)) continue;
+        // A greeting inside <code> or <pre> is a code sample, not shown to a user (#981).
+        insideCode ??= codeElementTracker(code);
+        if (insideCode(m.index)) continue;
         hits.push(m.index);
       }
       return hits;
